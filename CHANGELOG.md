@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 (unreleased)
+
+- What its tools say names Deck's terminal tools without the `deck_` prefix (`term_read`). Needs
+  Deck 1.24.0.
+
 ## 1.4.0 (2026-11-27)
 
 - A script's run shows under its project in Deck's workspace sidebar, with its address while it
