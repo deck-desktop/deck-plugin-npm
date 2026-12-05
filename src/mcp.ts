@@ -5,7 +5,7 @@
 //   plugin — started through Deck (here or from the footer). Deck owns the process and keeps its
 //            log, so npm_log can read it.
 //   pane   — a script someone typed in a terminal. Stopped with Ctrl+C, because that is all a
-//            terminal takes; its output is read with deck_term_read.
+//            terminal takes; its output is read with term_read.
 //
 // Reads come from files the frontend publishes (plugin-npm-runs, term-procs); writes go through
 // Deck's HTTP API. Nothing here reaches into the webview, because nothing can.
@@ -192,7 +192,7 @@ export function register(server: McpServer, deck: DeckMcp) {
           const r = await deckApi("/dt/send", {
             method: "POST", body: JSON.stringify({ id: run.id, text: `${typedCommand(run.pm, run.script)}\r` }),
           });
-          return ok(r.ok ? `Restarted ${run.script} in its pane. Read it with deck_term_read.` : `Deck refused: ${r.status}`);
+          return ok(r.ok ? `Restarted ${run.script} in its pane. Read it with term_read.` : `Deck refused: ${r.status}`);
         }
         const r = await command("restart", { id: run.id });
         return ok(r.ok ? `Restarting ${run.script}. It gets a new id — see npm_list.` : `Deck refused the command: ${r.status}`);
@@ -203,7 +203,7 @@ export function register(server: McpServer, deck: DeckMcp) {
   server.tool(
     "npm_log",
     "Read a Deck-run script's output. Only for [deck] runs; a script in a terminal pane is read " +
-      "with deck_term_read.",
+      "with term_read.",
     {
       id: z.string().optional().describe("run id from npm_list; omit when only one has run"),
       lines: z.number().int().positive().max(200).default(40),
@@ -211,7 +211,7 @@ export function register(server: McpServer, deck: DeckMcp) {
     },
     async ({ id, lines, filter }) => {
       const runs = pluginRuns();
-      if (!runs.length) return ok("No Deck-run script. One in a terminal pane is read with deck_term_read.");
+      if (!runs.length) return ok("No Deck-run script. One in a terminal pane is read with term_read.");
       const run = id ? runs.find((r) => r.id === id) : runs.length === 1 ? runs[0] : undefined;
       if (!run) return ok("Several runs — pass an id:\n" + runs.map((r) => `  ${r.id}  ${r.script}`).join("\n"));
       const needle = filter?.toLowerCase();
