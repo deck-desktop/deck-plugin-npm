@@ -2,6 +2,11 @@
 
 ## 1.5.0 (unreleased)
 
+- Runs are remembered: after Deck restarts, each is back in the sidebar and the Scripts panel,
+  stopped, with Run again and Close.
+- A run's sidebar row shows its framework's icon (Next, Nuxt, Astro, Angular, Gatsby, Expo,
+  Svelte, Vue, React or Vite), else its package manager's, from the Editor's icon theme. An older
+  Deck keeps the green tile.
 - What its tools say names Deck's terminal tools without the `deck_` prefix (`term_read`). Needs
   Deck 1.24.0.
 
