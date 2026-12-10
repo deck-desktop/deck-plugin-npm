@@ -4,7 +4,7 @@
 // module-level store and components subscribe with useSyncExternalStore — the same rule Deck's
 // own terminals follow. A dev server keeps running while you look at something else, and so must
 // its log.
-import { procStream, procKill, configWrite, isWindows } from "../shim/bridge.js";
+import { procStream, procKill, configRead, configWrite, isWindows } from "../shim/bridge.js";
 import { listen } from "@tauri-apps/api/event";
 import { notify, dismissNotification } from "../shim/ui.js";
 import { runCommand, stripAnsi, localUrls, type Manager } from "./detect.js";
@@ -59,8 +59,36 @@ const publish = () => {
     snapshot = [...runs.values()];
     subs.forEach((f) => f());
     publishState();
+    remember();
   }, 100);
 };
+
+// The runs in the panel and the sidebar are remembered (`remembered-runs`: folder, package, script and
+// manager), so after Deck restarts each is back, stopped, with its Run again and Close as before.
+// Close forgets it.
+const REMEMBER_KEY = "remembered-runs";
+type Remembered = Pick<Run, "cwd" | "pkg" | "script" | "pm">;
+const specKey = (r: Remembered) => `${r.cwd.toLowerCase()}|${r.pkg}|${r.script}`;
+let rememberedText: string | null = null;
+function remember() {
+  if (rememberedText === null) return; // not read yet: writing now would drop the last session's
+  const seen = new Set<string>();
+  const list = [...runs.values()].map((r) => ({ cwd: r.cwd, pkg: r.pkg, script: r.script, pm: r.pm }))
+    .filter((r) => !seen.has(specKey(r)) && !!seen.add(specKey(r)));
+  const text = JSON.stringify(list);
+  if (text === rememberedText) return;
+  rememberedText = text;
+  void configWrite(REMEMBER_KEY, text).catch((e) => console.warn("[npm] remembered runs save failed", e));
+}
+void configRead(REMEMBER_KEY).then((t) => {
+  const live = new Set([...runs.values()].map(specKey));
+  for (const [i, s] of (t.trim() ? JSON.parse(t) as Remembered[] : []).entries()) {
+    if (live.has(specKey(s))) continue;
+    const id = `npm-${Date.now().toString(36)}-r${i}`;
+    runs.set(id, { ...s, id, status: "ended", code: null, urls: [], log: [] });
+  }
+  rememberedText = t;
+}).catch((e) => { rememberedText = ""; console.warn("[npm] remembered runs load failed", e); }).finally(() => publish());
 
 /**
  * Publish the runs to a config file, so the MCP tools can read them — the webview is the only

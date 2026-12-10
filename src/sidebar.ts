@@ -1,8 +1,9 @@
 // The runs started from here, as rows under their project in Deck's workspace sidebar (its sidebar
 // API, beside the project's agents): a dev server with its address, or a run's state. A click opens
 // the Scripts panel on its log; a right-click restarts or stops it.
-import { openExternal } from "../shim/bridge.js";
+import { fsRead, openExternal } from "../shim/bridge.js";
 import { setSidebarRows, type SidebarRow } from "../shim/sidebar.js";
+import { iconFile } from "./detect.js";
 import * as store from "./store.js";
 
 /** Asks the panel (plugin.tsx) to show a run, by id. */
@@ -32,10 +33,21 @@ const menuOf = (r: store.Run): SidebarRow["menu"] => [
        { label: "Stop", onClick: () => store.stop(r.id), danger: true, disabled: r.status === "stopping" }]),
 ];
 
+// Each package's icon (its framework's), by folder: read once, the rows drawn again when it arrives.
+const icons = new Map<string, string>();
+const iconOf = (r: store.Run) => {
+  if (!icons.has(r.cwd)) {
+    icons.set(r.cwd, iconFile("", r.pm));
+    void fsRead(`${r.cwd}/package.json`).then((json) => { icons.set(r.cwd, iconFile(json, r.pm)); publish(); })
+      .catch(() => { /* no package.json any more: the manager's icon stays */ });
+  }
+  return icons.get(r.cwd);
+};
+
 const rowOf = (r: store.Run): SidebarRow => ({
   id: r.id, cwd: r.cwd,
-  // U+FE0E: the triangle as text, not Windows' green emoji tile.
-  icon: { text: "▶︎", color: "rgb(var(--tone-green-400))" },
+  // U+FE0E: the triangle as text, not Windows' green emoji tile, on a Deck from before `file`.
+  icon: { text: "▶︎", color: "rgb(var(--tone-green-400))", file: iconOf(r) },
   label: r.pkg || r.script, detail: r.pkg ? r.script : undefined,
   // Its address while it serves; once it has stopped, what became of it.
   url: r.status === "running" ? r.urls[0] : undefined,
