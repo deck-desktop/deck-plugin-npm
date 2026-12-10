@@ -33,6 +33,26 @@ export function parsePackage(json: string): { name: string; scripts: Record<stri
   return { name: typeof p.name === "string" ? p.name : "", scripts };
 }
 
+// A dependency naming the framework, then the file name whose icon Deck's icon theme draws for it.
+// Earlier rows win: a Next app also depends on React, a React app is often built with Vite. Tauri and
+// Electron have no icon in the bundled theme, so their apps show the framework of their frontend.
+const FRAMEWORKS: [string, string][] = [
+  ["next", "next.config.js"], ["nuxt", "nuxt.config.ts"], ["astro", "astro.config.mjs"],
+  ["@angular/core", "angular.json"], ["gatsby", "gatsby-config.js"], ["expo", "app.json"],
+  ["svelte", "app.svelte"], ["vue", "app.vue"], ["react", "app.jsx"], ["vite", "vite.config.ts"],
+];
+const LOCKFILE: Record<Manager, string> = { npm: "package.json", pnpm: "pnpm-lock.yaml", yarn: "yarn.lock", bun: "package.json" };
+
+/** The file name whose icon stands for a package: its framework's, else its package manager's. */
+export function iconFile(json: string, pm: Manager): string {
+  let deps: Record<string, unknown> = {};
+  try {
+    const p = JSON.parse(json) as { dependencies?: object; devDependencies?: object };
+    deps = { ...p.devDependencies, ...p.dependencies };
+  } catch { /* not readable: the manager's icon */ }
+  return FRAMEWORKS.find(([dep]) => dep in deps)?.[1] ?? LOCKFILE[pm];
+}
+
 /**
  * Which package manager a folder uses, from the lockfile beside its package.json.
  *

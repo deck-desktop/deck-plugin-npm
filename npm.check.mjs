@@ -98,4 +98,12 @@ assert.equal(d.ownerWorkspace([{ id: "a", cwd: "D:/shop/app", folders: ["D:/shop
 assert.equal(d.packageLabel("D:/shop/app|D:/shop/api", "D:/shop/api/web", ""), "api/web");
 assert.equal(d.packageLabel("D:/shop/app|D:/shop/api", "D:/shop/api", ""), "api");
 
+// ---- the sidebar row's icon ---------------------------------------------------------------------
+const pkg = (deps, dev = {}) => JSON.stringify({ dependencies: deps, devDependencies: dev });
+assert.equal(d.iconFile(pkg({ next: "1", react: "1" }), "npm"), "next.config.js", "the framework, not the React under it");
+assert.equal(d.iconFile(pkg({ react: "1" }, { vite: "1" }), "pnpm"), "app.jsx", "React built with Vite is React");
+assert.equal(d.iconFile(pkg({}, { vite: "1" }), "npm"), "vite.config.ts");
+assert.equal(d.iconFile(pkg({ express: "1" }), "pnpm"), "pnpm-lock.yaml", "no framework: the manager");
+assert.equal(d.iconFile("not json", "yarn"), "yarn.lock");
+
 console.log("npm.check.mjs: all assertions passed");
