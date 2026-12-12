@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0 (unreleased)
+## 1.5.0 (2026-12-12)
 
 - Runs are remembered: after Deck restarts, each is back in the sidebar and the Scripts panel,
   stopped, with Run again and Close.

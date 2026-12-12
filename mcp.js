@@ -309,7 +309,7 @@ function register(server, deck) {
             method: "POST",
             body: JSON.stringify({ id: run.id, text: `${typedCommand(run.pm, run.script)}\r` })
           });
-          return ok(r2.ok ? `Restarted ${run.script} in its pane. Read it with deck_term_read.` : `Deck refused: ${r2.status}`);
+          return ok(r2.ok ? `Restarted ${run.script} in its pane. Read it with term_read.` : `Deck refused: ${r2.status}`);
         }
         const r = await command("restart", { id: run.id });
         return ok(r.ok ? `Restarting ${run.script}. It gets a new id \u2014 see npm_list.` : `Deck refused the command: ${r.status}`);
@@ -320,7 +320,7 @@ function register(server, deck) {
   );
   server.tool(
     "npm_log",
-    "Read a Deck-run script's output. Only for [deck] runs; a script in a terminal pane is read with deck_term_read.",
+    "Read a Deck-run script's output. Only for [deck] runs; a script in a terminal pane is read with term_read.",
     {
       id: z.string().optional().describe("run id from npm_list; omit when only one has run"),
       lines: z.number().int().positive().max(200).default(40),
@@ -328,7 +328,7 @@ function register(server, deck) {
     },
     async ({ id, lines, filter }) => {
       const runs = pluginRuns();
-      if (!runs.length) return ok("No Deck-run script. One in a terminal pane is read with deck_term_read.");
+      if (!runs.length) return ok("No Deck-run script. One in a terminal pane is read with term_read.");
       const run = id ? runs.find((r) => r.id === id) : runs.length === 1 ? runs[0] : void 0;
       if (!run) return ok("Several runs \u2014 pass an id:\n" + runs.map((r) => `  ${r.id}  ${r.script}`).join("\n"));
       const needle = filter?.toLowerCase();
