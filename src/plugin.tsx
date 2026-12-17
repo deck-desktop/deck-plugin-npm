@@ -561,3 +561,6 @@ export const PaneView = Panel;
 
 /** Called by Deck before a reload re-imports this plugin, so the old copy stops taking MCP commands. */
 export const dispose = () => { disposeSidebar(); store.dispose(); };
+
+// Its tab on Deck's phone app: the scripts and the runs, drawn for a phone (mobile/Mobile.tsx).
+export { Mobile } from "./mobile/Mobile";
