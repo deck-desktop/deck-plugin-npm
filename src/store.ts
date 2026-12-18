@@ -38,6 +38,11 @@ export interface Run {
 /** Lines kept per run. A watcher prints a lot; past a few thousand the view is the bottleneck. */
 const MAX_LOG = 5000;
 
+// On Deck's phone app (where window.__deck.mobile is) this file is imported only for the plugin's Mobile view, which
+// reads the PC's runs from what this copy publishes and asks it to act (mobile/Mobile.tsx): the phone's copy starts
+// nothing, so it neither reads the remembered runs nor writes the published ones, and takes no commands.
+const onPhone = !!(window as unknown as { __deck?: { mobile?: unknown } }).__deck?.mobile;
+
 const runs = new Map<string, Run>();
 const subs = new Set<() => void>();
 let lineSeq = 0;
@@ -80,7 +85,7 @@ function remember() {
   rememberedText = text;
   void configWrite(REMEMBER_KEY, text).catch((e) => console.warn("[npm] remembered runs save failed", e));
 }
-void configRead(REMEMBER_KEY).then((t) => {
+if (!onPhone) void configRead(REMEMBER_KEY).then((t) => {
   const live = new Set([...runs.values()].map(specKey));
   for (const [i, s] of (t.trim() ? JSON.parse(t) as Remembered[] : []).entries()) {
     if (live.has(specKey(s))) continue;
@@ -118,7 +123,7 @@ function publishState() {
 
 // A fresh webview has no runs and the file still holds the last session's; an agent reading it
 // would report servers that died with the previous window.
-void configWrite(STATE_KEY, JSON.stringify({ runs: [] })).catch((e) => console.warn("[npm] run state save failed", e));
+if (!onPhone) void configWrite(STATE_KEY, JSON.stringify({ runs: [] })).catch((e) => console.warn("[npm] run state save failed", e));
 
 export const subscribe = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); }; };
 export const getRuns = () => snapshot;
@@ -236,7 +241,7 @@ export function dismiss(id: string) {
  * Commands from the MCP tools, through Deck's HTTP API and a `plugin-command` event. The event is
  * broadcast to every plugin, so the name check is required.
  */
-const unCommand = listen<{ plugin: string; op: string; args: Record<string, unknown> }>("plugin-command", (e) => {
+const unCommand = onPhone ? Promise.resolve(() => {}) : listen<{ plugin: string; op: string; args: Record<string, unknown> }>("plugin-command", (e) => {
   const { plugin, op, args } = e.payload;
   if (plugin !== "npm") return;
   const id = typeof args?.id === "string" ? args.id : "";
